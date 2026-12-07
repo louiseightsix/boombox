@@ -1,0 +1,128 @@
+# Boombox — High-Level Specification
+
+A rugged, portable, 3D-printed MP3 music player built for a 2.5-year-old, reusing acoustic hardware from an old Anker Bluetooth speaker and featuring tactile controls, a small OLED display, single-port USB-C charging, and Wi-Fi song uploads.
+
+---
+
+## 1. Goals & Design Principles
+
+- **Toddler-first usability (age 2.5+):** Instant boot (~1s), direct tactile controls with immediate audio feedback, no nested menus required to play music, and safe to switch off abruptly mid-song without corrupting storage.
+- **Built to be dropped:** Thick 3D-printed shell, rounded edges, recessed protected screen, M3 fasteners/heat-set inserts (no pop-open snap-fits), and no swallowable/removable small parts.
+- **Ear-safe:** Software-enforced maximum volume ceiling.
+- **Low parent friction:** Single USB-C port to charge the whole unit, and Wi-Fi web upload so songs can be added or swapped from a phone/laptop without opening the case.
+- **Grow-with-him UI:** Iconic/visual feedback for a 2.5-year-old now, with readable track titles as he gets older.
+
+---
+
+## 2. User Experience & Controls
+
+### Physical Controls
+All user inputs are tactile, chunky, and spring-return (except the main power switch):
+
+| Control | Hardware | Action |
+| :--- | :--- | :--- |
+| **Power** | Chunky latching toggle switch (SPST) | Hard power On/Off (toddler-operable) |
+| **Track Prev / Next** | Momentary 2-way toggle `(ON)-OFF-(ON)` | Flick left/right to immediately jump to previous/next song and start playing |
+| **Volume Down / Up** | Momentary 2-way toggle `(ON)-OFF-(ON)` | Flick (or hold) to step volume down/up within a parent-configured max cap |
+| **Play / Pause** | Momentary push switch | Toggle playback |
+| **Playlist / Folder** *(optional)* | Momentary push switch | Cycle through playlists/folders (e.g., *Dance*, *Bedtime*, *Stories*) |
+
+### Interaction Rules
+- **Immediate playback:** Flipping power on resumes the last track (or starts track 1) right away. Flicking Prev/Next immediately plays the new track—no "scroll then confirm" step.
+- **Parent Wi-Fi Upload trigger:** Hold a hidden combo (e.g., hold **Play/Pause** for 5 seconds, or hold **Play + Next** while flipping power on) to enter Wi-Fi Upload Mode.
+- **Idle power saving:** Dim/turn off the OLED after ~30–60s of no button presses (wakes on any input). Automatically enter deep sleep if paused for 15 minutes so a forgotten power switch does not drain the battery dead (wakes by cycling power or pressing Play).
+
+### Display UI (`0.96" 128×64` Monochrome OLED)
+Driven via `u8g2` over I2C:
+- **Top bar:** Play/Pause icon, current playlist/track index (e.g., `3/14`), volume level indicator, battery gauge.
+- **Main area:** Big recognizable pixel-art icon for the current playlist/song (e.g., train, star, dinosaur, music note) alongside scrolling track title.
+- **Transient overlays:** Large volume bar for ~1.5s when adjusting volume; low-battery warning icon.
+- **Wi-Fi Upload screen:** Displays Wi-Fi status, local URL (`http://boombox.local`) and IP address, and upload progress/count.
+
+---
+
+## 3. Music Storage & Wi-Fi Management
+
+- **Backing storage:** Internal microSD card (FAT32, e.g., 8–32 GB) connected to the microcontroller over SPI. *(On-chip flash is too small for a music library, so an internal microSD provides gigabytes of space while remaining completely inaccessible to a toddler.)*
+- **Library layout:** Simple folder-based playlists on the SD card (e.g., `/01_Favorites/`, `/02_Bedtime/`, `/03_Stories/`), supporting standard `.mp3` files (sorted alphabetically/numerically, reading ID3 titles if present and falling back to filenames).
+- **Wi-Fi Upload Mode (on-demand only):**
+  - Wi-Fi stays **completely off** during normal playback for maximum battery life and zero RF/audio noise.
+  - When triggered by the parent button combo, the device connects to home Wi-Fi (or starts a fallback hotspot, e.g., `Boombox-Setup`, if home Wi-Fi is unreachable).
+  - Serves a lightweight mobile-friendly web UI (`http://boombox.local` via mDNS + IP shown on the OLED) supporting:
+    - Drag-and-drop MP3 upload and track deletion
+    - Playlist/folder organization
+    - Settings: max volume limit, idle sleep timeout, Wi-Fi credentials
+    - Status: battery level & SD card free space
+  - Exits Upload Mode via button press or power cycle.
+
+---
+
+## 4. Hardware Architecture
+
+### Confirmed Components
+- **Display:** `0.96"` 128×64 OLED module, `SSD1306` controller, 4-pin soldered **I2C** (`VCC`, `GND`, `SCL`, `SDA`), with included protector case.
+- **Switches:** Momentary 2-way toggle switches, momentary push switches, plus a chunky latching On/Off toggle switch.
+- **Enclosure:** Custom 3D-printed case.
+
+### Recommended Core Components
+- **Microcontroller:** **ESP32-S3** (preferred for extra RAM/PSRAM for smooth MP3 buffering + Wi-Fi uploads and modern USB-C dev boards) or classic **ESP32**.
+  - Instant boot (~1s), built-in Wi-Fi, hardware I2S audio, SPI for microSD, I2C for OLED, safe against hard power loss.
+- **Storage:** SPI microSD breakout module + microSD card (internal).
+
+### Deferred: Audio & Power (Pending Anker Teardown)
+Final audio amplification, battery reuse, and charging circuitry will be chosen after inspecting the inside of the Anker speaker.
+
+#### Candidate Paths
+1. **Path A — Harvest Speakers + Acoustic Chamber (Preferred if feasible):**
+   - Extract the Anker's speaker driver(s) and—crucially—its sealed inner plastic acoustic chamber + passive radiator (which give the speaker its bass/tone), discarding the sticky outer silicone shell and Anker PCB.
+   - Drive the raw driver(s) from a small I2S Class-D amp (e.g., `MAX98357A` mono or a stereo pair).
+   - Power everything from one unified 1S Li-ion battery (reusing the Anker's cell if healthy, or a fresh protected 18650) + a single USB-C charging/power-path module.
+   - *Why preferred:* Avoids Anker auto-shutoff timers, soft power buttons, loud Bluetooth startup chimes, and ground-loop noise.
+2. **Path B — Reuse Anker PCB via 3.5mm AUX:**
+   - Feed an I2S DAC (e.g., `PCM5102A`) into the Anker's 3.5mm AUX input.
+   - Requires working around the Anker's soft power button, auto-sleep behavior, shared-ground audio hum, and single-port charging integration.
+
+#### Anker Teardown Inspection Checklist
+When opening the Anker speaker, check and record:
+- [ ] **Model number** (printed on the underside/housing)
+- [ ] **Acoustic housing:** Does the inner sealed speaker chamber + passive radiator separate cleanly from the perished outer silicone/shell? Measure outer dimensions for CAD.
+- [ ] **Drivers:** Number of drivers, impedance (typically 4 Ω), and wattage rating (typically 3 W each).
+- [ ] **Battery:** Cell type (likely 1S 18650 pack or LiPo pouch), nominal voltage, resting voltage, physical condition (no swelling/damage), and whether it has an integrated protection board (BMS).
+- [ ] **Charging/PCB:** Existing USB port type (likely Micro-USB) and whether it's worth discarding in favor of a fresh USB-C charging board.
+
+---
+
+## 5. Enclosure & Mechanical Design (3D Printed)
+
+- **Form factor:** Compact portable boombox with an integrated top carry handle and wide stable base.
+- **Screen protection:** Mount the 0.96" OLED inside its protector case, recessed behind the front faceplate (optionally behind a thin clear acrylic/polycarbonate window for drop/impact protection).
+- **Control mounting:** Recessed or collared panel mounts for the toggle and push switches so drops land on the case perimeter rather than snapping switch levers.
+- **Fastening:** Brass heat-set inserts + M3 screws on the back panel; no glued-shut assemblies (for repairability) and no weak snap-fits.
+- **Acoustic design:** Preserve or replicate an airtight chamber behind the harvested speaker driver(s) and passive radiator; integrate a toddler-finger-proof 3D-printed speaker grille.
+- **Charging port:** Single recessed USB-C port on the side/back for charging.
+
+---
+
+## 6. Firmware & Software Stack
+
+- **Toolchain:** PlatformIO (Arduino framework on ESP32 / ESP32-S3).
+- **Key Libraries:**
+  - **Display:** `u8g2` (I2C `SSD1306` 128×64)
+  - **Audio:** `ESP32-audioI2S` (MP3 decoding from SD card to I2S output)
+  - **Storage & Config:** `SD` (FAT32 MP3 files) + ESP32 `Preferences` (NVS for persisting last track, volume, Wi-Fi config, and max-volume cap with throttled writes)
+  - **Wi-Fi Upload:** `WiFi` + `ESPmDNS` + `WebServer` / `ESPAsyncWebServer` (active only in Upload Mode)
+- **High-Level State Machine:**
+  - `BOOT` → mount SD, load NVS state, init OLED & audio (~1s) → `PLAYING`
+  - `PLAYING` ↔ `PAUSED` (via Play/Pause button)
+  - `PAUSED` (idle > 15 min) → `DEEP_SLEEP`
+  - `ANY` (parent combo) → `WIFI_UPLOAD` (stops playback, starts Wi-Fi + web server)
+
+---
+
+## 7. Open Decisions & Next Steps
+
+1. **Tear down the Anker speaker** and complete the inspection checklist in Section 4.
+2. **Lock down the BOM:** Select exact ESP32/ESP32-S3 dev board, audio amp/DAC, battery, and single-port USB-C charging/power-path module.
+3. **Breadboard prototype:** Wire ESP32 + 0.96" I2C OLED + microSD + switches + amp and verify `u8g2` rendering, MP3 playback, and Wi-Fi upload.
+4. **Firmware MVP:** Implement playback controls, NVS state persistence, volume cap, idle sleep, and the Wi-Fi upload web UI.
+5. **CAD & 3D print enclosure:** Design around measured speaker chamber, OLED module, switches, and battery; test-fit and assemble.
