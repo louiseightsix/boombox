@@ -16,20 +16,20 @@ A rugged, portable, 3D-printed MP3 music player built for a 2.5-year-old, reusin
 
 ## 2. User Experience & Controls
 
-### Physical Controls
-All user inputs are tactile, chunky, and spring-return (except the main power switch):
+### Physical Controls & Front-Face Layout
+All controls, display, and speakers sit on the **front face** with a completely flat back so it can sit upright or lie flat on the floor. Styled with a **chunky Teenage Engineering industrial vibe** (clean geometric grid, crisp chamfers, dot-matrix speaker grille across the top, display and controls underneath):
 
 | Control | Hardware | Action |
 | :--- | :--- | :--- |
 | **Power** | Chunky latching toggle switch (SPST) | Hard power On/Off (toddler-operable) |
-| **Track Prev / Next** | Momentary 2-way toggle `(ON)-OFF-(ON)` | Flick left/right to immediately jump to previous/next song and start playing |
 | **Volume Down / Up** | Momentary 2-way toggle `(ON)-OFF-(ON)` | Flick (or hold) to step volume down/up within a parent-configured max cap |
-| **Play / Pause** | Momentary push switch | Toggle playback |
-| **Playlist / Folder** *(optional)* | Momentary push switch | Cycle through playlists/folders (e.g., *Dance*, *Bedtime*, *Stories*) |
+| **Prev** | Momentary push switch | Immediately jump to previous track and play |
+| **Play / Next** | Momentary push switch | Play if stopped/paused; skip to next track if already playing *(or short press Play/Next, long press Playlist)* |
+| **Stop** | Momentary push switch | Stop/pause playback |
 
 ### Interaction Rules
-- **Immediate playback:** Flipping power on resumes the last track (or starts track 1) right away. Flicking Prev/Next immediately plays the new track—no "scroll then confirm" step.
-- **Parent Wi-Fi Upload trigger:** Hold a hidden combo (e.g., hold **Play/Pause** for 5 seconds, or hold **Play + Next** while flipping power on) to enter Wi-Fi Upload Mode.
+- **Immediate playback:** Flipping power on resumes the last track (or starts track 1) right away. Pressing **Prev** or **Play/Next** responds immediately—no "scroll then confirm" step.
+- **Parent Wi-Fi Upload trigger:** Hold a hidden combo (e.g., hold **Stop + Play/Next** for 4 seconds, or hold **Stop** while flipping power on) to enter Wi-Fi Upload Mode.
 - **Idle power saving:** Dim/turn off the OLED after ~30–60s of no button presses (wakes on any input). Automatically enter deep sleep if paused for 15 minutes so a forgotten power switch does not drain the battery dead (wakes by cycling power or pressing Play).
 
 ### Display UI (`0.96" 128×64` Monochrome OLED)
