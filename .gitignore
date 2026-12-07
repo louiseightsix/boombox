@@ -1,0 +1,11 @@
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+
+# Generated CAD artifacts
+cad/out/
+*.stl
+*.step
+*.stp
+*.3mf
