@@ -83,12 +83,14 @@ Final audio amplification, battery reuse, and charging circuitry will be chosen 
    - Requires working around the Anker's soft power button, auto-sleep behavior, shared-ground audio hum, and single-port charging integration.
 
 #### Anker Teardown Inspection Checklist
+*(Likely original **Anker SoundCore [A3102]** or **SoundCore 2 [A3105]**—both have 3.5mm AUX + Micro-USB and sticky rubberized shells. Note that Anker typically hides the case screws behind the glued-on front metal grille.)*
+
 When opening the Anker speaker, check and record:
-- [ ] **Model number** (printed on the underside/housing)
-- [ ] **Acoustic housing:** Does the inner sealed speaker chamber + passive radiator separate cleanly from the perished outer silicone/shell? Measure outer dimensions for CAD.
-- [ ] **Drivers:** Number of drivers, impedance (typically 4 Ω), and wattage rating (typically 3 W each).
-- [ ] **Battery:** Cell type (likely 1S 18650 pack or LiPo pouch), nominal voltage, resting voltage, physical condition (no swelling/damage), and whether it has an integrated protection board (BMS).
-- [ ] **Charging/PCB:** Existing USB port type (likely Micro-USB) and whether it's worth discarding in favor of a fresh USB-C charging board.
+- [ ] **Exact model number** (printed on the underside/housing — likely `A3102` or `A3105`)
+- [ ] **Acoustic housing:** Does the inner sealed speaker chamber + bass port/passive radiator separate cleanly from the perished outer silicone/shell? Measure outer dimensions for CAD.
+- [ ] **Drivers:** Number of drivers and exact impedance/size (typically dual 4 Ω drivers — 3 W each on original SoundCore `A3102`, 6 W each on SoundCore 2 `A3105`).
+- [ ] **Battery:** Cell type (typically a 1S2P 18650 pack, ~4400–5200 mAh), nominal voltage, resting voltage, physical condition (no swelling/damage), and whether it has an integrated protection board (BMS).
+- [ ] **Charging/PCB:** Existing Micro-USB charging board — likely best replaced with a fresh USB-C charging/power-path module for single-port USB-C charging.
 
 ---
 
