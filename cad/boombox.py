@@ -34,6 +34,7 @@ from build123d import (
     SlotOverall,
     chamfer,
     extrude,
+    insert,
 )
 from PIL import Image, ImageDraw
 
@@ -73,9 +74,10 @@ def build_front_shell(p: BoomboxParams) -> Part:
         front_edges = shell.edges().filter_by_position(Axis.Y, -0.01, 0.01)
         chamfer(front_edges, length=p.front_chamfer)
 
-        # 2. Integrated flush-back chunky carry handle (Y: p.depth - handle_depth -> p.depth)
+        # 2. Integrated centered chunky carry handle (centered along top Y depth)
         if p.include_handle:
-            handle_front_y = p.depth - p.handle_depth
+            handle_front_y = (p.depth - p.handle_depth) / 2.0
+            handle_back_y = handle_front_y + p.handle_depth
             handle_plane = Plane.XZ.offset(-handle_front_y)
             h_total = p.handle_rise + 8.0  # Overlap 8mm cleanly into main body
             h_center_z = p.height + p.handle_rise / 2.0 - 4.0
@@ -84,24 +86,28 @@ def build_front_shell(p: BoomboxParams) -> Part:
                 with BuildSketch(handle_plane):
                     with Locations((0, h_center_z)):
                         RectangleRounded(p.handle_span, h_total, 9.0)
-                    # Cut out inner grip opening
+                    # Cut out inner grip opening cleanly inside the handle arch
                     open_w = p.handle_span - 2.0 * p.handle_leg_w
                     open_h = p.handle_rise - p.handle_bar
-                    open_center_z = p.height + open_h / 2.0 - 1.0
+                    open_center_z = p.height + open_h / 2.0
                     with Locations((0, open_center_z)):
-                        RectangleRounded(open_w, open_h + 4.0, 5.5, mode=Mode.SUBTRACT)
+                        RectangleRounded(open_w, open_h, 5.0, mode=Mode.SUBTRACT)
                 extrude(amount=-p.handle_depth)
-                # Chamfer the handle's front perimeter cleanly before union
+                # Chamfer both front and back rims of the centered handle cleanly before union
                 hf_edges = handle.edges().filter_by_position(
                     Axis.Y, handle_front_y - 0.01, handle_front_y + 0.01
                 )
                 chamfer(hf_edges, length=1.6)
+                hb_edges = handle.edges().filter_by_position(
+                    Axis.Y, handle_back_y - 0.01, handle_back_y + 0.01
+                )
+                chamfer(hb_edges, length=1.6)
 
-            shell.part += handle.part
+            insert(handle.part)
 
-        # Subtle continuous chamfer on the entire flat back perimeter (body + handle)
-        back_edges = shell.edges().filter_by_position(Axis.Y, p.depth - 0.01, p.depth + 0.01)
-        chamfer(back_edges, length=p.back_chamfer)
+        # Seamless chamfer all the way around the flat back perimeter
+        body_back_edges = shell.edges().filter_by_position(Axis.Y, p.depth - 0.01, p.depth + 0.01)
+        chamfer(body_back_edges, length=p.back_chamfer)
 
         # 3. Hollow interior cavity from the back (leaves front wall = p.wall and side walls = p.wall)
         inner_w = p.width - 2.0 * p.wall
@@ -206,20 +212,20 @@ def build_front_shell(p: BoomboxParams) -> Part:
         extrude(amount=-(p.wall + 2.0), mode=Mode.SUBTRACT)
 
         # Debossed Teenage Engineering geometric icons for Power (I / O) and Volume (+ / -)
-        icon_depth = 0.7
+        icon_depth = 1.0
         with BuildSketch(front):
             # Power (left): I above, O ring below
-            with Locations((-p.switch_x_offset, p.mid_z + 14.8)):
-                Rectangle(1.4, 4.4)
-            with Locations((-p.switch_x_offset, p.mid_z - 14.8)):
-                Circle(2.3)
-                Circle(1.1, mode=Mode.SUBTRACT)
+            with Locations((-p.switch_x_offset, p.mid_z + 15.2)):
+                Rectangle(1.8, 5.0)
+            with Locations((-p.switch_x_offset, p.mid_z - 15.2)):
+                Circle(2.7)
+                Circle(1.2, mode=Mode.SUBTRACT)
             # Volume (right): '+' above, '-' below
-            with Locations((p.switch_x_offset, p.mid_z + 14.8)):
-                Rectangle(4.8, 1.4)
-                Rectangle(1.4, 4.8)
-            with Locations((p.switch_x_offset, p.mid_z - 14.8)):
-                Rectangle(4.8, 1.4)
+            with Locations((p.switch_x_offset, p.mid_z + 15.2)):
+                Rectangle(5.4, 1.8)
+                Rectangle(1.8, 5.4)
+            with Locations((p.switch_x_offset, p.mid_z - 15.2)):
+                Rectangle(5.4, 1.8)
         extrude(amount=-icon_depth, mode=Mode.SUBTRACT)
 
         # 11. Bottom Band — Unified TE pill bay + 3 chunky transport buttons (Stop, Prev, Play/Next)
@@ -239,17 +245,17 @@ def build_front_shell(p: BoomboxParams) -> Part:
         with BuildSketch(front):
             # Left: Stop (solid square)
             with Locations((-p.btn_spacing, icon_z)):
-                Rectangle(4.6, 4.6)
+                Rectangle(5.0, 5.0)
             # Center: Prev (vertical bar + left-pointing triangle)
-            with Locations((-2.8, icon_z)):
-                Rectangle(1.3, 4.8)
+            with Locations((-3.1, icon_z)):
+                Rectangle(1.6, 5.2)
             with Locations((1.2, icon_z)):
-                Polygon([(-2.5, 0.0), (2.3, 2.5), (2.3, -2.5)])
+                Polygon([(-2.8, 0.0), (2.6, 2.8), (2.6, -2.8)])
             # Right: Play/Next (right-pointing triangle + vertical bar)
             with Locations((p.btn_spacing - 1.2, icon_z)):
-                Polygon([(2.5, 0.0), (-2.3, 2.5), (-2.3, -2.5)])
-            with Locations((p.btn_spacing + 2.8, icon_z)):
-                Rectangle(1.3, 4.8)
+                Polygon([(2.8, 0.0), (-2.6, 2.8), (-2.6, -2.8)])
+            with Locations((p.btn_spacing + 3.1, icon_z)):
+                Rectangle(1.6, 5.2)
         extrude(amount=-icon_depth, mode=Mode.SUBTRACT)
 
         # 12. Right-side recessed USB-C charging port (usable while lying flat on floor!)
@@ -322,12 +328,12 @@ def build_preview_hardware(p: BoomboxParams) -> dict[str, Part]:
     """Non-printed visual mockup parts (OLED glass + 2 toggle switches) for realistic renders."""
     parts: dict[str, Part] = {}
 
-    # Dark OLED glass bezel/screen sitting inside recessed OLED bay
+    # Dark OLED glass sitting cleanly inside recessed bezel (0.3mm proud of bezel floor to avoid Z-fighting)
     with BuildPart() as oled:
-        with BuildSketch(Plane.XZ.offset(-p.oled_bezel_recess)):
+        with BuildSketch(Plane.XZ.offset(-(p.oled_bezel_recess - 0.35))):
             with Locations((0, p.mid_z)):
-                RectangleRounded(p.oled_bezel_w - 0.6, p.oled_bezel_h - 0.6, 3.0)
-        extrude(amount=-2.0)
+                RectangleRounded(p.oled_bezel_w - 0.8, p.oled_bezel_h - 0.8, 2.8)
+        extrude(amount=-1.8)
     parts["mock_oled"] = oled.part
 
     # Toggle switch nuts & bats (Left = Power, Right = Volume)
@@ -412,7 +418,7 @@ def render_interior_view(
     header_h = 44
     canvas = Image.new("RGB", (w * 2, h + header_h), "#FFFFFF")
     draw = ImageDraw.Draw(canvas)
-    draw.text((16, 14), "Boombox v0 — Interior & Assembly Check", fill="#0F172A")
+    draw.text((16, 14), "Boombox v0 - Interior & Assembly Check", fill="#0F172A")
     canvas.paste(panels[0], (0, header_h))
     canvas.paste(panels[1], (w, header_h))
     out_png.parent.mkdir(parents=True, exist_ok=True)
@@ -461,7 +467,7 @@ def main() -> None:
             (play_stl, "#FF571A"),                     # Iconic TE bright orange Play/Next button
         ],
         out_png=out_dir / "boombox_assembled.png",
-        title="Boombox v0 — Teenage Engineering Concept (186 x 62 x 162 mm w/ handle)",
+        title="Boombox v0 - Teenage Engineering Concept (186 x 62 x 162 mm w/ handle)",
     )
     print(f"Rendered assembled preview: {assembled_png}")
 

@@ -25,18 +25,18 @@ class BoomboxParams:
     front_chamfer: float = 2.2     # Signature Teenage Engineering crisp chamfer on front rim
     back_chamfer: float = 1.6      # Subtle chamfer on back rim
 
-    # --- Integrated flush-back top carry handle ---
+    # --- Integrated centered top carry handle ---
     include_handle: bool = True
     handle_rise: float = 26.0      # Extra height above main body
     handle_span: float = 128.0     # Outer width of handle arch
     handle_bar: float = 13.0       # Cross-section height of grip bar
     handle_leg_w: float = 16.0     # Width of handle legs
-    handle_depth: float = 24.0     # Depth along Y (flush with back face so it lies flat!)
+    handle_depth: float = 24.0     # Depth along Y (centered on top of body)
 
     # --- Upper Speaker Band (front face, across the top) ---
-    grille_z_center: float = 105.0
-    grille_w: float = 158.0        # Wide continuous dot-matrix grille across top
-    grille_h: float = 36.0
+    grille_z_center: float = 107.0
+    grille_w: float = 146.0        # Wide dot-matrix grille, clearing top corner M3 bosses
+    grille_h: float = 34.0
     grille_recess: float = 1.0     # Crisp recessed bezel for grille zone
     grille_hole_d: float = 3.2     # Toddler-finger-proof perforation diameter
     grille_pitch_x: float = 5.6
@@ -72,7 +72,7 @@ class BoomboxParams:
     btn_bay_recess: float = 1.2
 
     # --- Internal layout ---
-    speaker_bay_divider_z: float = 83.0  # Shelf separating upper speaker bay from electronics
+    speaker_bay_divider_z: float = 86.0  # Shelf separating upper speaker bay from electronics
     speaker_bay_depth: float = 44.0      # Internal depth reserved for Anker speaker box
 
     # --- Fasteners & tolerances ---
