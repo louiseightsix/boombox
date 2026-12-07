@@ -59,16 +59,20 @@ Driven via `u8g2` over I2C:
 
 ## 4. Hardware Architecture
 
-### Confirmed Components (Already On Hand)
-- **Microcontroller:** Classic **ESP32** (`ESP32-WROOM-32`) — instant boot (~1s), built-in Wi-Fi, hardware I2S/SPI/I2C, safe against hard power loss.
-- **Display:** `0.96"` 128×64 OLED module, `SSD1306` controller, 4-pin soldered **I2C** (`VCC`, `GND`, `SCL`, `SDA`), with included protector case.
-- **Storage:** SPI microSD card module *(note: check if it has an onboard 5V→3.3V regulator + level shifter—if so, power `VCC` from `5V`/`VIN` rather than `3.3V` to avoid mount failures; bare passive breakouts run on `3.3V`)*.
-- **Switches:** Momentary 2-way toggle switch (Volume), 3× momentary push switches (`Stop`, `Prev`, `Play/Next`), plus a chunky latching On/Off toggle switch (Power).
-- **Speaker Donor:** Original Anker SoundCore (`A3102` / `A3105`, 3.5mm AUX + Micro-USB).
+### Confirmed Components (On Hand / Ordered)
+- **Microcontroller:** Classic **ESP32** (`ESP32-WROOM-32`, on hand) — instant boot (~1s), built-in Wi-Fi, hardware I2S/SPI/I2C, safe against hard power loss.
+- **Display:** `0.96"` 128×64 OLED module, `SSD1306` controller, 4-pin soldered **I2C** (`VCC`, `GND`, `SCL`, `SDA`), with included protector case (on hand).
+- **Storage:** SPI microSD card module (on hand) *(note: check if it has an onboard 5V→3.3V regulator + level shifter—if so, power `VCC` from `5V`/`VIN` rather than `3.3V` to avoid mount failures; bare passive breakouts run on `3.3V`)*.
+- **Audio Amp:** 2× **`MAX98357A`** I2S 3W Class-D mono amp boards (HiLetgo 3-pack ordered — 2 installed, 1 spare). Both share ESP32 I2S pins (`BCLK`, `LRC`, `DOUT`); each drives one harvested Anker speaker directly (BTL outputs — keep speaker `-` isolated from `GND`).
+- **Power / Charging:** **USB-C 5V 2A Lithium Charger + Boost Power Module** (5-pack ordered; IP5306/MH-CD42 class — 2.4A USB-C charge, 5V 2A boost, integrated BMS protection, pass-through charge/discharge, low-load auto-shutoff).
+  - *Wiring note:* Keep battery permanently wired to `B+`/`B-` so USB-C charging works even when the boombox is switched off. Bench-test whether `5V OUT` auto-wakes on load or needs a brief `KEY`-to-`GND` pulse when integrating the chunky On/Off switch.
+- **Switches:** Momentary 2-way toggle switch (Volume), 3× momentary push switches (`Stop`, `Prev`, `Play/Next`), plus a chunky latching On/Off toggle switch (Power) (on hand).
+- **Speaker Donor:** Original Anker SoundCore (`A3102` / `A3105`, 3.5mm AUX + Micro-USB) (on hand — harvesting drivers + sealed acoustic chamber).
 - **Enclosure:** Custom 3D-printed case (Teenage Engineering chunky style, centered top handle, flat back).
 
 ### Remaining Components Needed (Pending Anker Teardown)
-- **Audio & Power:** Likely 1–2× `MAX98357A` I2S amp (or `PCM5102A` DAC if reusing Anker PCB) + single USB-C Li-ion charger/power-path module + microSD card (FAT32, e.g. 8–32 GB) + M3 screws/heat-set inserts.
+- **Battery:** 1S Li-ion cell/pack (reusing Anker 18650 pack if it tests healthy, or a fresh 18650 cell).
+- **Misc:** MicroSD card (FAT32, e.g. 8–32 GB), M3 brass heat-set inserts + countersunk M3 screws.
 
 ### Draft Classic ESP32 Pinout
 *(Avoids flash pins `6–11`, strapping pins `0/2/12/15`, and ADC2 Wi-Fi conflicts.)*
